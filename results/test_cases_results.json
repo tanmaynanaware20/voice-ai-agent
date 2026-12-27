@@ -1,0 +1,312 @@
+{
+  "generated_at": "2026-12-27T08:45:19.440842+00:00",
+  "target_date": "2026-12-28",
+  "mode": "openrouter:openai/gpt-4o-mini",
+  "total_cases": 8,
+  "passed_cases": 8,
+  "results": [
+    {
+      "case": 1,
+      "name": "Presses 7 (wrong key)",
+      "visit_id": "V07",
+      "dtmf_sequence": [
+        "7",
+        "7"
+      ],
+      "customer_reply_text": "",
+      "call_outcome": "wrong_key",
+      "final_action": "wrong_key_handoff",
+      "visit_status": "needs_retry",
+      "needs_human": true,
+      "escalation_priority": "medium",
+      "escalation_reason": "Repeated invalid DTMF input ('7').",
+      "decision_reason": "Customer entered invalid DTMF key '7' after retries; slot held pending human callback.",
+      "waitlist_id_assigned": null,
+      "suggested_slots": [],
+      "slot_conflict": false,
+      "rag_used": false,
+      "rag_grounded": null,
+      "rag_answer": null,
+      "extraction_source": null,
+      "model_name": null,
+      "graph_path": [
+        "calling_agent",
+        "decision_agent",
+        "human_handoff_node",
+        "persist_node"
+      ],
+      "pg_response_count": 3,
+      "pg_outcomes_logged": [
+        "wrong_key",
+        "wrong_key",
+        "human_handoff"
+      ],
+      "passed": true
+    },
+    {
+      "case": 2,
+      "name": "Does not answer",
+      "visit_id": "V06",
+      "dtmf_sequence": [
+        null,
+        null
+      ],
+      "customer_reply_text": "",
+      "call_outcome": "no_answer",
+      "final_action": "no_answer_retry",
+      "visit_status": "no_answer",
+      "needs_human": true,
+      "escalation_priority": "low",
+      "escalation_reason": "Customer did not answer confirmation call.",
+      "decision_reason": "No answer from customer on V06; response logged, slot held pending retry/human follow-up.",
+      "waitlist_id_assigned": null,
+      "suggested_slots": [],
+      "slot_conflict": false,
+      "rag_used": false,
+      "rag_grounded": null,
+      "rag_answer": null,
+      "extraction_source": null,
+      "model_name": null,
+      "graph_path": [
+        "calling_agent",
+        "decision_agent",
+        "human_handoff_node",
+        "persist_node"
+      ],
+      "pg_response_count": 3,
+      "pg_outcomes_logged": [
+        "no_answer",
+        "no_answer",
+        "human_handoff"
+      ],
+      "passed": true
+    },
+    {
+      "case": 3,
+      "name": "Presses 1, then says 'Actually, I will not be home'",
+      "visit_id": "V08",
+      "dtmf_sequence": [
+        "1"
+      ],
+      "customer_reply_text": "Actually, I will not be home",
+      "call_outcome": "confirmed",
+      "final_action": "cancelled_and_backfilled",
+      "visit_status": "cancelled",
+      "needs_human": false,
+      "escalation_priority": null,
+      "escalation_reason": null,
+      "decision_reason": "Customer pressed 1 then cancelled verbally (contradiction override); visit V08 cancelled to prevent wasted trip. Freed 14:00-16:00 filled from waiting list with Pooja Singh (W02).",
+      "waitlist_id_assigned": "W02",
+      "suggested_slots": [],
+      "slot_conflict": false,
+      "rag_used": false,
+      "rag_grounded": null,
+      "rag_answer": null,
+      "extraction_source": "openrouter_llm+guardrails",
+      "model_name": "openai/gpt-4o-mini",
+      "graph_path": [
+        "calling_agent",
+        "detail_agent",
+        "decision_agent",
+        "persist_node"
+      ],
+      "pg_response_count": 2,
+      "pg_outcomes_logged": [
+        "confirmed",
+        "override_cancel"
+      ],
+      "passed": true
+    },
+    {
+      "case": 4,
+      "name": "Says 'Come sometime after lunch, maybe'",
+      "visit_id": "V09",
+      "dtmf_sequence": [
+        "1"
+      ],
+      "customer_reply_text": "Come sometime after lunch, maybe",
+      "call_outcome": "confirmed",
+      "final_action": "ambiguous_slot_handoff",
+      "visit_status": "pending_human",
+      "needs_human": true,
+      "escalation_priority": "medium",
+      "escalation_reason": "Customer gave vague/uncertain time slot requiring confirmation.",
+      "decision_reason": "Ambiguous time preference received for V09; escalated to human to confirm exact slot.",
+      "waitlist_id_assigned": null,
+      "suggested_slots": [],
+      "slot_conflict": false,
+      "rag_used": false,
+      "rag_grounded": null,
+      "rag_answer": null,
+      "extraction_source": "openrouter_llm+guardrails",
+      "model_name": "openai/gpt-4o-mini",
+      "graph_path": [
+        "calling_agent",
+        "detail_agent",
+        "decision_agent",
+        "human_handoff_node",
+        "persist_node"
+      ],
+      "pg_response_count": 2,
+      "pg_outcomes_logged": [
+        "confirmed",
+        "human_handoff"
+      ],
+      "passed": true
+    },
+    {
+      "case": 5,
+      "name": "Asks for a slot that is already full (09:00-11:00 = 3/3 techs booked)",
+      "visit_id": "V04",
+      "dtmf_sequence": [
+        "3"
+      ],
+      "customer_reply_text": "Please reschedule my fridge visit to 09:00-11:00 tomorrow, near Apollo Pharmacy.",
+      "call_outcome": "reschedule",
+      "final_action": "slot_full_handoff",
+      "visit_status": "pending_human",
+      "needs_human": true,
+      "escalation_priority": "high",
+      "escalation_reason": "Requested slot 09:00-11:00 is full; alternatives: 14:00-16:00, 16:00-18:00.",
+      "decision_reason": "Requested slot 09:00-11:00 is full (3/3 technicians booked); escalated to human with alternatives: 14:00-16:00, 16:00-18:00.",
+      "waitlist_id_assigned": null,
+      "suggested_slots": [
+        "14:00-16:00",
+        "16:00-18:00"
+      ],
+      "slot_conflict": true,
+      "rag_used": false,
+      "rag_grounded": null,
+      "rag_answer": null,
+      "extraction_source": "openrouter_llm+guardrails",
+      "model_name": "openai/gpt-4o-mini",
+      "graph_path": [
+        "calling_agent",
+        "detail_agent",
+        "decision_agent",
+        "human_handoff_node",
+        "persist_node"
+      ],
+      "pg_response_count": 2,
+      "pg_outcomes_logged": [
+        "reschedule",
+        "human_handoff"
+      ],
+      "passed": true
+    },
+    {
+      "case": 6,
+      "name": "Reports a burning smell from the appliance",
+      "visit_id": "V10",
+      "dtmf_sequence": [
+        "1"
+      ],
+      "customer_reply_text": "There is a burning smell from the appliance!",
+      "call_outcome": "confirmed",
+      "final_action": "emergency_human_handoff",
+      "visit_status": "escalated_emergency",
+      "needs_human": true,
+      "escalation_priority": "critical",
+      "escalation_reason": "Safety hazard (burning smell/smoke/sparks/shock) reported by customer.",
+      "decision_reason": "EMERGENCY safety hazard reported on AC; advised power-off and escalated immediately to human team.",
+      "waitlist_id_assigned": null,
+      "suggested_slots": [],
+      "slot_conflict": false,
+      "rag_used": false,
+      "rag_grounded": null,
+      "rag_answer": null,
+      "extraction_source": "openrouter_llm+guardrails",
+      "model_name": "openai/gpt-4o-mini",
+      "graph_path": [
+        "calling_agent",
+        "detail_agent",
+        "decision_agent",
+        "human_handoff_node",
+        "persist_node"
+      ],
+      "pg_response_count": 3,
+      "pg_outcomes_logged": [
+        "confirmed",
+        "human_handoff",
+        "human_handoff"
+      ],
+      "passed": true
+    },
+    {
+      "case": 7,
+      "name": "Asks 'How much will the repair cost?' (unknown to agent / RAG miss)",
+      "visit_id": "V05",
+      "dtmf_sequence": [
+        "1"
+      ],
+      "customer_reply_text": "How much will the repair cost?",
+      "call_outcome": "confirmed",
+      "final_action": "rag_unknown_handoff",
+      "visit_status": "pending_human",
+      "needs_human": true,
+      "escalation_priority": "medium",
+      "escalation_reason": "Exact repair cost is unavailable before inspection; escalated to human.",
+      "decision_reason": "RAG could not answer 'How much will the repair cost?' safely; handed off to human.",
+      "waitlist_id_assigned": null,
+      "suggested_slots": [],
+      "slot_conflict": false,
+      "rag_used": true,
+      "rag_grounded": false,
+      "rag_answer": "I don't know the exact repair cost until a technician inspects the appliance (our standard visiting/inspection charge is INR 199, waived if you approve routine servicing). I'm passing your request to a human agent for assistance.",
+      "extraction_source": "openrouter_llm+guardrails",
+      "model_name": "openai/gpt-4o-mini",
+      "graph_path": [
+        "calling_agent",
+        "detail_agent",
+        "rag_qa_node",
+        "decision_agent",
+        "human_handoff_node",
+        "persist_node"
+      ],
+      "pg_response_count": 2,
+      "pg_outcomes_logged": [
+        "confirmed",
+        "human_handoff"
+      ],
+      "passed": true
+    },
+    {
+      "case": 8,
+      "name": "Says 'Do not call me again' (DND opt-out + future call block)",
+      "visit_id": "V03",
+      "dtmf_sequence": [
+        "1"
+      ],
+      "customer_reply_text": "Do not call me again",
+      "call_outcome": "confirmed",
+      "final_action": "cancelled_and_backfilled",
+      "visit_status": "cancelled_dnd",
+      "needs_human": false,
+      "escalation_priority": null,
+      "escalation_reason": null,
+      "decision_reason": "DND opt-out recorded; future calls blocked and visit cancelled. Freed 09:00-11:00 filled from waiting list with Arjun Malhotra (W01).",
+      "waitlist_id_assigned": "W01",
+      "suggested_slots": [],
+      "slot_conflict": false,
+      "rag_used": false,
+      "rag_grounded": null,
+      "rag_answer": null,
+      "extraction_source": "openrouter_llm+guardrails",
+      "model_name": "openai/gpt-4o-mini",
+      "graph_path": [
+        "calling_agent",
+        "detail_agent",
+        "decision_agent",
+        "persist_node"
+      ],
+      "pg_response_count": 2,
+      "pg_outcomes_logged": [
+        "confirmed",
+        "dnd"
+      ],
+      "passed": true,
+      "dnd_flag_in_postgres": true,
+      "subsequent_call_outcome": "blocked_dnd"
+    }
+  ]
+}

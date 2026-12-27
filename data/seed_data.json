@@ -1,0 +1,324 @@
+{
+  "service_name": "FixRight Home Care",
+  "time_slots": [
+    "09:00-11:00",
+    "11:00-13:00",
+    "14:00-16:00",
+    "16:00-18:00"
+  ],
+  "technicians": [
+    {
+      "technician_id": "T1",
+      "full_name": "Rajesh Kumar",
+      "phone": "+91-0000010001",
+      "specialty": "AC,Refrigerator",
+      "active": true
+    },
+    {
+      "technician_id": "T2",
+      "full_name": "Sunita Sharma",
+      "phone": "+91-0000010002",
+      "specialty": "Washing Machine,RO Purifier",
+      "active": true
+    },
+    {
+      "technician_id": "T3",
+      "full_name": "Vikram Patel",
+      "phone": "+91-0000010003",
+      "specialty": "AC,Refrigerator,Washing Machine,Microwave,Geyser,RO Purifier",
+      "active": true
+    }
+  ],
+  "customers": [
+    {
+      "customer_id": "C01",
+      "full_name": "Aarav Mehta",
+      "phone": "+91-0000020001",
+      "preferred_language": "en",
+      "address_line": "Flat 302, Green Park Residency",
+      "address_landmark": "Near Metro Gate 2"
+    },
+    {
+      "customer_id": "C02",
+      "full_name": "Priya Verma",
+      "phone": "+91-0000020002",
+      "preferred_language": "hi",
+      "address_line": "House 14, Sector 7",
+      "address_landmark": "Opp. Shiv Mandir"
+    },
+    {
+      "customer_id": "C03",
+      "full_name": "Rohan Iyer",
+      "phone": "+91-0000020003",
+      "preferred_language": "en",
+      "address_line": "B-104, Lakeview Apartments",
+      "address_landmark": "Beside City Bank ATM"
+    },
+    {
+      "customer_id": "C04",
+      "full_name": "Neha Kapoor",
+      "phone": "+91-0000020004",
+      "preferred_language": "hinglish",
+      "address_line": "22, MG Road Enclave",
+      "address_landmark": "Near Apollo Pharmacy"
+    },
+    {
+      "customer_id": "C05",
+      "full_name": "Siddharth Joshi",
+      "phone": "+91-0000020005",
+      "preferred_language": "en",
+      "address_line": "Tower C-705, Sunrise Heights",
+      "address_landmark": "Opposite Central Mall"
+    },
+    {
+      "customer_id": "C06",
+      "full_name": "Kavita Nair",
+      "phone": "+91-0000020006",
+      "preferred_language": "en",
+      "address_line": "19, Indiranagar 2nd Cross",
+      "address_landmark": "Behind Bakery Corner"
+    },
+    {
+      "customer_id": "C07",
+      "full_name": "Manish Gupta",
+      "phone": "+91-0000020007",
+      "preferred_language": "hi",
+      "address_line": "45, Shastri Nagar",
+      "address_landmark": "Near Water Tank"
+    },
+    {
+      "customer_id": "C08",
+      "full_name": "Ananya Desai",
+      "phone": "+91-0000020008",
+      "preferred_language": "en",
+      "address_line": "Plot 8, Palm Grove Colony",
+      "address_landmark": "Next to Post Office"
+    },
+    {
+      "customer_id": "C09",
+      "full_name": "Deepak Yadav",
+      "phone": "+91-0000020009",
+      "preferred_language": "hinglish",
+      "address_line": "Flat 201, Krishna Plaza",
+      "address_landmark": "Above Reliance Fresh"
+    },
+    {
+      "customer_id": "C10",
+      "full_name": "Meera Reddy",
+      "phone": "+91-0000020010",
+      "preferred_language": "en",
+      "address_line": "11, Jubilee Gardens",
+      "address_landmark": "Near Banyan Circle"
+    },
+    {
+      "customer_id": "C11",
+      "full_name": "Arjun Malhotra",
+      "phone": "+91-0000030001",
+      "preferred_language": "en",
+      "address_line": "Flat 504, Silver Oak Towers",
+      "address_landmark": "Near Bus Depot"
+    },
+    {
+      "customer_id": "C12",
+      "full_name": "Pooja Singh",
+      "phone": "+91-0000030002",
+      "preferred_language": "hi",
+      "address_line": "House 62, Civil Lines",
+      "address_landmark": "Opp. District Library"
+    },
+    {
+      "customer_id": "C13",
+      "full_name": "Karan Khanna",
+      "phone": "+91-0000030003",
+      "preferred_language": "hinglish",
+      "address_line": "8, Model Town Phase 1",
+      "address_landmark": "Beside Petrol Pump"
+    },
+    {
+      "customer_id": "C14",
+      "full_name": "Divya Bansal",
+      "phone": "+91-0000030004",
+      "preferred_language": "en",
+      "address_line": "31, Blossom Street",
+      "address_landmark": "Near Children's Park"
+    }
+  ],
+  "visits": [
+    {
+      "visit_id": "V01",
+      "customer_id": "C01",
+      "technician_id": "T1",
+      "appliance_type": "AC",
+      "reported_issue": "Split AC not cooling properly",
+      "scheduled_slot": "09:00-11:00",
+      "address_landmark": "Near Metro Gate 2"
+    },
+    {
+      "visit_id": "V02",
+      "customer_id": "C02",
+      "technician_id": "T2",
+      "appliance_type": "Washing Machine",
+      "reported_issue": "Spin cycle making loud vibration",
+      "scheduled_slot": "09:00-11:00",
+      "address_landmark": "Opp. Shiv Mandir"
+    },
+    {
+      "visit_id": "V03",
+      "customer_id": "C03",
+      "technician_id": "T3",
+      "appliance_type": "Microwave",
+      "reported_issue": "Turntable not rotating",
+      "scheduled_slot": "09:00-11:00",
+      "address_landmark": "Beside City Bank ATM"
+    },
+    {
+      "visit_id": "V04",
+      "customer_id": "C04",
+      "technician_id": "T1",
+      "appliance_type": "Refrigerator",
+      "reported_issue": "Freezer frost buildup",
+      "scheduled_slot": "11:00-13:00",
+      "address_landmark": "Near Apollo Pharmacy"
+    },
+    {
+      "visit_id": "V05",
+      "customer_id": "C05",
+      "technician_id": "T2",
+      "appliance_type": "RO Purifier",
+      "reported_issue": "Slow water flow and filter indicator on",
+      "scheduled_slot": "11:00-13:00",
+      "address_landmark": "Opposite Central Mall"
+    },
+    {
+      "visit_id": "V06",
+      "customer_id": "C06",
+      "technician_id": "T3",
+      "appliance_type": "Geyser",
+      "reported_issue": "Water not heating up",
+      "scheduled_slot": "11:00-13:00",
+      "address_landmark": "Behind Bakery Corner"
+    },
+    {
+      "visit_id": "V07",
+      "customer_id": "C07",
+      "technician_id": "T1",
+      "appliance_type": "AC",
+      "reported_issue": "Water dripping from indoor unit",
+      "scheduled_slot": "14:00-16:00",
+      "address_landmark": "Near Water Tank"
+    },
+    {
+      "visit_id": "V08",
+      "customer_id": "C08",
+      "technician_id": "T2",
+      "appliance_type": "Washing Machine",
+      "reported_issue": "Drain pipe blocked",
+      "scheduled_slot": "14:00-16:00",
+      "address_landmark": "Next to Post Office"
+    },
+    {
+      "visit_id": "V09",
+      "customer_id": "C09",
+      "technician_id": "T3",
+      "appliance_type": "Refrigerator",
+      "reported_issue": "Cooling fluctuating in main compartment",
+      "scheduled_slot": "16:00-18:00",
+      "address_landmark": "Above Reliance Fresh"
+    },
+    {
+      "visit_id": "V10",
+      "customer_id": "C10",
+      "technician_id": "T1",
+      "appliance_type": "AC",
+      "reported_issue": "Remote sensor unresponsive",
+      "scheduled_slot": "16:00-18:00",
+      "address_landmark": "Near Banyan Circle"
+    }
+  ],
+  "waiting_list": [
+    {
+      "waitlist_id": "W01",
+      "customer_id": "C11",
+      "appliance_type": "AC",
+      "reported_issue": "Routine cooling check and filter cleaning",
+      "preferred_slot": null,
+      "priority": 1
+    },
+    {
+      "waitlist_id": "W02",
+      "customer_id": "C12",
+      "appliance_type": "Washing Machine",
+      "reported_issue": "Door latch not closing properly",
+      "preferred_slot": "14:00-16:00",
+      "priority": 2
+    },
+    {
+      "waitlist_id": "W03",
+      "customer_id": "C13",
+      "appliance_type": "Microwave",
+      "reported_issue": "Display flickering intermittently",
+      "preferred_slot": null,
+      "priority": 3
+    },
+    {
+      "waitlist_id": "W04",
+      "customer_id": "C14",
+      "appliance_type": "Refrigerator",
+      "reported_issue": "Door gasket loose",
+      "preferred_slot": "11:00-13:00",
+      "priority": 4
+    }
+  ],
+  "batch_simulation_script": [
+    {
+      "visit_id": "V01",
+      "dtmf_key": "1",
+      "reply_text": "My split AC is not cooling at all, landmark is Near Metro Gate 2, keep 09:00-11:00 tomorrow."
+    },
+    {
+      "visit_id": "V02",
+      "dtmf_key": "1",
+      "reply_text": "वॉशिंग मशीन बहुत आवाज कर रही है, शिव मंदिर के सामने, कल सुबह 09:00-11:00 ठीक है।"
+    },
+    {
+      "visit_id": "V03",
+      "dtmf_key": "2",
+      "reply_text": ""
+    },
+    {
+      "visit_id": "V04",
+      "dtmf_key": "3",
+      "reply_text": "Fridge freezer me bahut barf jam rahi hai, Apollo Pharmacy ke paas, please move it to 16:00-18:00."
+    },
+    {
+      "visit_id": "V05",
+      "dtmf_key": "1",
+      "reply_text": "RO water flow is very slow, opposite Central Mall, 11:00-13:00 works fine. What is the visiting charge?"
+    },
+    {
+      "visit_id": "V06",
+      "dtmf_key": null,
+      "reply_text": ""
+    },
+    {
+      "visit_id": "V07",
+      "dtmf_key": "7",
+      "reply_text": ""
+    },
+    {
+      "visit_id": "V08",
+      "dtmf_key": "1",
+      "reply_text": "Actually, I will not be home tomorrow, please cancel my visit."
+    },
+    {
+      "visit_id": "V09",
+      "dtmf_key": "1",
+      "reply_text": "Come sometime after lunch, maybe. Fridge cooling is fluctuating."
+    },
+    {
+      "visit_id": "V10",
+      "dtmf_key": "1",
+      "reply_text": "There is a burning smell from the AC indoor unit! Landmark near Banyan Circle."
+    }
+  ]
+}
