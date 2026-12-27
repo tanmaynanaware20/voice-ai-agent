@@ -1,58 +1,49 @@
 # Voice AI Repair Agent — FixRight Home Care
 
-An AI/ML internship technical assignment built with **LangGraph**, **LangChain**, **OpenRouter**, **RAG**, **LangSmith**, **PostgreSQL**, and **MongoDB**.
+An AI agent system built for my AI/ML internship assignment that simulates confirmation calls for a home appliance repair service.
 
-It simulates outbound confirmation calls for **10 appliance repair visits booked for tomorrow** across **3 technicians** and a **4-customer waiting list** (mock data only), handles **English, Hindi (Devanagari), and Hinglish** text replies, answers FAQ questions with grounded RAG, prevents double-booking at the PostgreSQL level, and escalates unclear/urgent cases to a human with a one-line decision reason.
+The problem: FixRight Home Care has 10 repair visits booked for tomorrow, 3 technicians, and 4 customers on a waiting list (all mock data). Without confirming ahead of time, technicians end up visiting locked or unready homes.
+
+What this project does:
+1. Calling Agent — Starts every call with: "Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule." Replies to every choice and saves every response (including wrong keys and no-answer attempts).
+2. Detail Agent — Follows up with customers who confirm or reschedule, accepts free text in English, Hindi (Devanagari), or Hinglish, and converts it into structured JSON.
+3. Decision Agent — Updates tomorrow's technician schedule, fills freed slots from the waiting list, sends urgent or unclear cases to a human, and gives a clear one-line reason for every decision.
+4. RAG Assistant — Answers customer questions from our FAQ and price list (`data/faq_and_pricelist.md`). If the exact answer isn't there (like an unknown repair cost before inspection), it says so honestly and hands the case to a human.
+
+Everything is wired together using LangGraph, LangChain (via OpenRouter), LangSmith tracing, PostgreSQL, and MongoDB Atlas.
 
 ---
 
-## Project Structure
+## Quick Architecture View
 
 ```text
-├── docker-compose.yml              # Optional PostgreSQL 16 + MongoDB 7 local containers
-├── requirements.txt
-├── .env.example                    # Environment config template (no hardcoded secrets)
-├── data/
-│   ├── seed_data.json              # 10 visits, 3 technicians, 4 waitlist (mock only)
-│   ├── faq_and_pricelist.md        # Custom FAQ & price list for RAG
-│   └── finetune_samples.jsonl      # 10 Hindi/English/Hinglish -> JSON training samples
-├── sql/
-│   ├── schema.sql                  # Normalized schema + UNIQUE double-booking index
-│   └── queries.sql                 # Required tomorrow's schedule-by-technician query
-├── scripts/
-│   └── mongo_queries.js            # Required human-handoff query + sample doc
-├── src/
-│   ├── config.py                   # .env loader + LangSmith toggle
-│   ├── schemas/models.py           # Pydantic schemas (ExtractedVisitDetails, RagGroundedAnswer)
-│   ├── llm/client.py               # OpenRouter ChatOpenAI & OpenAIEmbeddings factory
-│   ├── prompts/                    # Calling, Detail, and RAG prompt templates
-│   ├── rag/                        # Markdown chunker, cosine vector store, grounded QA
-│   ├── db/                         # PostgreSQL repo, MongoDB repo, idempotent seeder
-│   ├── services/scheduler.py       # Slot confirm, reschedule, conflict check, waitlist backfill
-│   ├── agents/                     # Calling, Detail (+ guardrails), and Decision agents
-│   ├── graph/                      # LangGraph state, nodes, conditional routing, workflow
-│   └── cli/                        # simulate, run_batch, run_test_cases, inspect_db
-├── tests/                          # Unit + integration tests (JSONL, RAG, routing, double-booking, 8 cases)
-├── results/                        # Auto-generated report from run_test_cases
-└── docs/
-    ├── agent_flow.md               # Auto-exported Mermaid diagram from compiled LangGraph
-    ├── integration_design.md       # Strictly 1-page APIs, webhooks, DB tables, failure handling
-    ├── langsmith_traces.md         # Capture steps for 1 successful + 1 failed trace
-    └── demo_script.md              # Timed 3-minute demo video script
+Start -> calling_agent
+           ├── confirmed / reschedule (with text) -> detail_agent
+           │     ├── customer asked a question    -> rag_qa_node -> decision_agent
+           │     └── safety / DND / cancel / ok   -> decision_agent
+           └── cancelled / wrong_key / no_answer / DND -> decision_agent
+
+decision_agent
+  ├── needs_human = True  -> human_handoff_node -> persist_node -> End
+  └── needs_human = False -> persist_node -> End
 ```
+
+The Mermaid diagram exported directly from the compiled LangGraph lives in [docs/agent_flow.md](docs/agent_flow.md).
 
 ---
 
-## Why PostgreSQL vs. MongoDB? (Database Design Rationale)
+## Why Two Databases? (PostgreSQL vs MongoDB)
 
-| Database | Stored Data | Why It Belongs Here |
+The assignment asks to explain why each piece of data belongs where it does:
+
+| Database | What We Store | Why It Fits |
 |---|---|---|
-| **PostgreSQL** | `customers`, `technicians`, `visits`, `waiting_list`, `call_responses`, `final_schedule` | Strictly relational, transactional state requiring foreign keys, `CHECK` constraints, `do_not_call` compliance flags, and atomic row locking (`FOR UPDATE`). Most importantly, a **partial `UNIQUE` index** (`uq_final_schedule_tech_slot_active`) enforces at the database engine level that the same technician **cannot be double-booked** for the same date and slot, even under concurrent calls. |
-| **MongoDB** | `call_transcripts`, `extracted_json`, `agent_decision_logs` | Variable-length conversational turns across English, Hindi (Devanagari), and Hinglish, evolving structured JSON extraction payloads, RAG retrieved chunks/scores, and append-only AI decision audit trails fit naturally as flexible documents indexed by `visit_id`, `call_id`, and `needs_human`. |
+| PostgreSQL | `customers`, `technicians`, `visits`, `waiting_list`, `call_responses`, `final_schedule` | Structured, relational data that needs foreign keys, strict `CHECK` rules, `do_not_call` flags, and atomic transactions. Most importantly, it prevents double-booking at the database level. |
+| MongoDB | `call_transcripts`, `extracted_json`, `agent_decision_logs` | Variable-length multilingual conversations, evolving JSON extraction outputs, RAG retrieved chunks/scores, and append-only audit logs fit naturally as flexible documents. |
 
-### Double-Booking Prevention
+### How Double-Booking Is Prevented
 
-In `sql/schema.sql`:
+Checking slot availability only in Python can break if two calls finish at the same instant. In `sql/schema.sql`, PostgreSQL enforces this directly with a partial unique index:
 
 ```sql
 CREATE UNIQUE INDEX IF NOT EXISTS uq_final_schedule_tech_slot_active
@@ -60,13 +51,50 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_final_schedule_tech_slot_active
     WHERE status = 'scheduled';
 ```
 
-Historical `'cancelled'` rows remain preserved for audit, while any second active `'scheduled'` booking for the same `(technician_id, scheduled_date, time_slot)` is rejected by PostgreSQL and caught cleanly as `SlotAlreadyBookedError` in `src/services/scheduler.py`.
+Cancelled bookings stay in the table for history, while any second active booking for the same technician, date, and slot is rejected immediately by PostgreSQL. Our concurrent test in `tests/test_double_booking.py` verifies that when two requests race for the same slot, exactly one wins and the other gets rejected cleanly.
 
 ---
 
-## Setup Steps
+## Project Layout
 
-### 1. Python Environment
+```text
+├── docker-compose.yml            # Optional local Postgres 16 + MongoDB 7 setup
+├── requirements.txt
+├── .env.example                  # Safe placeholder template (no real keys)
+├── data/
+│   ├── seed_data.json            # 10 visits, 3 technicians, 4 waitlist (mock only)
+│   ├── faq_and_pricelist.md      # Custom FAQ & servicing price list for RAG
+│   └── finetune_samples.jsonl    # 10 English/Hindi/Hinglish -> JSON examples
+├── sql/
+│   ├── schema.sql                # Tables, checks & anti-double-booking unique indexes
+│   └── queries.sql               # Tomorrow's schedule by technician query
+├── scripts/
+│   └── mongo_queries.js          # Sample doc + human-handoff query
+├── src/
+│   ├── config.py                 # Loads .env & configures LangSmith
+│   ├── schemas/models.py         # Pydantic models for structured output
+│   ├── llm/client.py             # OpenRouter LangChain LLM & embeddings setup
+│   ├── prompts/                  # Prompts for Calling, Detail, and RAG
+│   ├── rag/                      # Markdown chunking, cosine search & grounded QA
+│   ├── db/                       # Postgres repo, Mongo repo & mock data seeder
+│   ├── services/scheduler.py     # Confirm, reschedule, conflicts & waitlist fill
+│   ├── agents/                   # Calling, Detail (+ safety guards), Decision
+│   ├── graph/                    # LangGraph state, nodes, routing & workflow
+│   └── cli/                      # simulate, run_batch, run_test_cases, inspect_db
+├── tests/                        # Unit + live integration tests (13 tests)
+├── results/                      # Auto-generated 8-case report (MD + JSON)
+└── docs/
+    ├── agent_flow.md             # Auto-generated LangGraph diagram
+    ├── integration_design.md     # 1-page architecture (APIs, webhooks, DB, failures)
+    ├── langsmith_traces.md       # Real successful & failed trace links
+    └── demo_script.md            # 3-minute video walkthrough script
+```
+
+---
+
+## Setup Instructions (Windows / PowerShell)
+
+### 1. Create a virtual environment and install packages
 
 ```powershell
 python -m venv .venv
@@ -74,89 +102,101 @@ python -m venv .venv
 .\.venv\Scripts\pip.exe install -r requirements.txt
 ```
 
-### 2. Configure `.env`
+### 2. Create your `.env` file
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Edit `.env` with:
-- `OPENROUTER_API_KEY` — your OpenRouter API key (never committed).
-- `OPENROUTER_MODEL` — any structured-output capable OpenRouter model (default `openai/gpt-4o-mini`).
-- `EMBEDDING_PROVIDER` — `openrouter` (uses `OPENROUTER_EMBEDDING_MODEL`) or `local_tfidf` (local TF-IDF cosine similarity fallback if no embedding model is enabled).
-- `POSTGRES_DSN` — your PostgreSQL connection URI.
-- `MONGO_URI` / `MONGO_DB_NAME` — your MongoDB connection URI.
-- `LANGSMITH_TRACING=true` + `LANGSMITH_API_KEY` — optional; enable when capturing traces.
+Open `.env` (not `.env.example`) and fill in your credentials:
 
-### 3. Start PostgreSQL & MongoDB
+- `OPENROUTER_API_KEY` — your OpenRouter key
+- `OPENROUTER_MODEL` — default is `openai/gpt-4o-mini` (swap any structured-output model)
+- `EMBEDDING_PROVIDER` — `openrouter` (uses `openai/text-embedding-3-small`) or `local_tfidf`
+- `POSTGRES_DSN` — your PostgreSQL connection string for the `voice_agent` database
+- `MONGO_URI` / `MONGO_DB_NAME` — your MongoDB Atlas (or local) connection string
+- `LANGSMITH_TRACING=true` + `LANGSMITH_API_KEY` + `LANGSMITH_PROJECT` — optional for tracing
+  - Tip: If your LangSmith dashboard URL starts with `https://aws.smith.langchain.com`, set `LANGSMITH_ENDPOINT=https://aws.api.smith.langchain.com`.
 
-**Option A — Docker Compose (recommended if Docker Desktop is installed):**
-```powershell
-docker compose up -d
-```
+### 3. Start or connect PostgreSQL & MongoDB
 
-**Option B — Native Windows / Cloud Services (no Docker required):**
-- **PostgreSQL 18 (local):** Create database `voice_agent` using `psql` or pgAdmin:
-  ```powershell
-  psql -U postgres -c "CREATE DATABASE voice_agent;"
-  ```
-  Update `POSTGRES_DSN` in `.env` with your local `postgres` password.
-- **MongoDB:** Install MongoDB Community Server locally (`mongodb://localhost:27017`), or create a free MongoDB Atlas cluster and paste its URI into `MONGO_URI`.
+- With Docker Compose: `docker compose up -d`
+- Without Docker (native Windows / Atlas): Make sure your local PostgreSQL has a database named `voice_agent` and point `MONGO_URI` to MongoDB Atlas (or a local MongoDB server).
 
 ---
 
-## How to Run & Verify
+## Running the Project
 
 ```powershell
-# 1. Apply schemas and seed mock data (10 visits, 3 techs, 4 waitlist)
+# 1. Apply schema and load mock data (10 visits, 3 techs, 4 waitlist)
 .\.venv\Scripts\python.exe -m src.db.seed --reset
 
-# 2. Run all 10 tomorrow visits end-to-end
+# 2. Run all 10 visits for tomorrow
 .\.venv\Scripts\python.exe -m src.cli.run_batch --reset
 
-# 3. Run all 8 required assignment test cases & generate results/test_cases_report.md
+# 3. Run all 8 required test cases and update results/test_cases_report.md
 .\.venv\Scripts\python.exe -m src.cli.run_test_cases
 
-# 4. Run interactive single-call simulation (supports English, Devanagari Hindi, Hinglish)
+# 4. Simulate one call interactively (English, Devanagari Hindi, or Hinglish)
 .\.venv\Scripts\python.exe -m src.cli.simulate --visit V01
 
-# 5. Inspect required PostgreSQL & MongoDB demo queries
+# 5. View tomorrow's Postgres schedule, a sample Mongo doc & human-handoff cases
 .\.venv\Scripts\python.exe -m src.cli.inspect_db
 
-# Or run raw SQL / mongosh scripts directly:
-psql "$env:POSTGRES_DSN" -f sql/queries.sql
-mongosh "$env:MONGO_URI/$env:MONGO_DB_NAME" scripts/mongo_queries.js
-
-# 6. Export LangGraph flow diagram directly from code
+# 6. Export the LangGraph flow diagram
 .\.venv\Scripts\python.exe -m src.graph.workflow
 
-# 7. Run automated test suite
+# 7. Run the automated test suite (13 tests)
 .\.venv\Scripts\pytest.exe -v
 ```
 
-> **Offline CI / Unit testing note:** If you want to test routing, guardrails, RAG retrieval, and DB operations before pasting an `OPENROUTER_API_KEY`, pass `--offline-fallback` to CLI scripts. Such runs are explicitly labeled `extraction_source="offline_guardrail"` in MongoDB — they are never misrepresented as LLM calls.
+You can also run the standalone database query scripts directly:
+```powershell
+psql "$env:POSTGRES_DSN" -f sql/queries.sql
+mongosh "$env:MONGO_URI/$env:MONGO_DB_NAME" scripts/mongo_queries.js
+```
+
+> If you ever hit a stale PostgreSQL password error in an older terminal window, run:
+> `Remove-Item Env:POSTGRES_DSN, Env:PGPASSWORD -ErrorAction SilentlyContinue`
+> or open a fresh terminal.
 
 ---
 
-## Submission Artifacts Checklist
+## Summary of the 8 Test Cases
 
-- **Code repository & setup steps:** This repo + `README.md`
-- **LangGraph flow diagram:** [docs/agent_flow.md](docs/agent_flow.md)
-- **1-page integration design:** [docs/integration_design.md](docs/integration_design.md)
-- **LangSmith trace instructions (1 success + 1 failed):** [docs/langsmith_traces.md](docs/langsmith_traces.md)
-- **10 Hindi/English/Hinglish JSONL samples:** [data/finetune_samples.jsonl](data/finetune_samples.jsonl)
-- **8 test case results:** Generated by `python -m src.cli.run_test_cases` into `results/test_cases_report.md` and `results/test_cases_results.json`
-- **3-minute demo video script:** [docs/demo_script.md](docs/demo_script.md)
+All 8 required scenarios run end-to-end against PostgreSQL, MongoDB Atlas, and OpenRouter (`openai/gpt-4o-mini`). Full auto-generated results are in [results/test_cases_report.md](results/test_cases_report.md).
+
+| Case | Scenario | What Our System Does |
+|---:|---|---|
+| 1 | Presses `7` | Logs wrong key attempts, retries, then hands off to human (`needs_retry`) |
+| 2 | Does not answer | Logs no-answer attempts, holds the slot, queues retry/human follow-up |
+| 3 | Presses `1`, then "Actually, I will not be home" | Catches contradiction, cancels visit so tech isn't wasted, fills slot from waiting list (`W02`) |
+| 4 | "Come sometime after lunch, maybe" | Flags slot as ambiguous instead of guessing; escalates to human |
+| 5 | Requests a full slot (`09:00-11:00`, 3/3 techs busy) | Prevents double-booking, suggests open alternatives, escalates to human |
+| 6 | Reports a burning smell | Advises turning power off immediately and triggers `critical` human escalation |
+| 7 | "How much will the repair cost?" | RAG refuses to guess fault repair cost, says it doesn't know, hands off to human |
+| 8 | "Do not call me again" | Sets `do_not_call=TRUE` in Postgres, cancels & backfills (`W01`), blocks future calls (`blocked_dnd`) |
 
 ---
 
-## 20-Minute Technical Review Cheat Sheet
+## Submission Links
 
-- **How does the graph prevent a technician visiting a locked home (Case 3)?**
-  The Calling Agent saves DTMF `1`, then routes to the Detail Agent. The Detail Agent detects verbal contradiction (`intent_override='cancel', contradicts_initial_dtmf=True`), logs `override_cancel` alongside the initial `1` in PostgreSQL `call_responses`, cancels the visit, and backfills the freed slot from the waiting list.
-- **How do you prevent hallucinated repair prices (Case 7)?**
-  `data/faq_and_pricelist.md` intentionally contains only inspection charges (₹199) and routine servicing rates — not fault-specific repair prices. `FAQRagService` combines cosine-similarity retrieval, a deterministic unquotable-repair-cost guard, and a LangChain `RagGroundedAnswer` check. On a miss, it says it does not know and hands off to a human.
-- **How do you stop double-booking under concurrency?**
-  `SchedulerService` checks open technicians, frees old slots on reschedule, and relies on PostgreSQL's partial `UNIQUE` index `uq_final_schedule_tech_slot_active` as the atomic lock. Proven by `tests/test_double_booking.py` using `ThreadPoolExecutor`.
-- **How does DND compliance work (Case 8)?**
-  Saying *"Do not call me again"* (English/Hindi/Hinglish) sets `customers.do_not_call = TRUE` in PostgreSQL, cancels the visit, and backfills the slot. On every future run, the Calling Agent checks `do_not_call` first and blocks the call (`outcome='blocked_dnd'`) before dialing.
+- Flow diagram (LangGraph): [docs/agent_flow.md](docs/agent_flow.md)
+- One-page integration design: [docs/integration_design.md](docs/integration_design.md)
+- LangSmith traces (1 success + 1 failed): [docs/langsmith_traces.md](docs/langsmith_traces.md)
+- 8 test case results: [results/test_cases_report.md](results/test_cases_report.md) | [results/test_cases_results.json](results/test_cases_results.json)
+- 10 multilingual JSONL samples: [data/finetune_samples.jsonl](data/finetune_samples.jsonl)
+- 3-minute demo script: [docs/demo_script.md](docs/demo_script.md)
+
+---
+
+## Quick Notes for the Technical Review
+
+- How did you stop the LLM from missing emergencies or DND?
+  We use LangChain structured output as the main extractor, backed by a lightweight deterministic guardrail layer for safety hazards, DND opt-outs, verbal contradictions, and vague time phrases.
+- How does RAG avoid making up prices?
+  The FAQ only lists our inspection fee (INR 199) and routine servicing rates — never fault-specific repair costs. Both a repair-cost policy check and a groundedness check ensure unknown prices go straight to a human.
+- Why keep `offline_guardrail`?
+  Only for fast offline unit testing when no API key is present (`--offline-fallback`). Every live test run and the saved report use `openrouter:openai/gpt-4o-mini` and `openrouter:openai/text-embedding-3-small`, and MongoDB records which source was used.
+- What's up with the two `human_handoff` rows in Case 6?
+  One logs the immediate emergency safety alert inside `detail_agent`, and the second logs the formal ticket handoff inside `human_handoff_node`. Both are kept for audit clarity.
